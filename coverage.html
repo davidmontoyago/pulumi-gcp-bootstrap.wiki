@@ -1,0 +1,1017 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>config: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/davidmontoyago/pulumi-gcp-bootstrap/pkg/bootstrap/config/config.go (100.0%)</option>
+				
+				<option value="file1">github.com/davidmontoyago/pulumi-gcp-bootstrap/pkg/bootstrap/gcp/bootstrap.go (81.2%)</option>
+				
+				<option value="file2">github.com/davidmontoyago/pulumi-gcp-bootstrap/pkg/bootstrap/gcp/kms.go (77.8%)</option>
+				
+				<option value="file3">github.com/davidmontoyago/pulumi-gcp-bootstrap/pkg/bootstrap/gcp/logging.go (83.5%)</option>
+				
+				<option value="file4">github.com/davidmontoyago/pulumi-gcp-bootstrap/pkg/bootstrap/gcp/policies.go (83.3%)</option>
+				
+				<option value="file5">github.com/davidmontoyago/pulumi-gcp-bootstrap/pkg/bootstrap/gcp/pulumi.go (100.0%)</option>
+				
+				<option value="file6">github.com/davidmontoyago/pulumi-gcp-bootstrap/pkg/bootstrap/gcp/statestorage.go (88.2%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">no coverage</span>
+				<span class="cov1">low coverage</span>
+				<span class="cov2">*</span>
+				<span class="cov3">*</span>
+				<span class="cov4">*</span>
+				<span class="cov5">*</span>
+				<span class="cov6">*</span>
+				<span class="cov7">*</span>
+				<span class="cov8">*</span>
+				<span class="cov9">*</span>
+				<span class="cov10">high coverage</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">// Package config provides environment-based configuration for GCP bootstrap infrastructure
+package config
+
+import (
+        "fmt"
+        "log"
+        "strings"
+
+        "github.com/davidmontoyago/pulumi-gcp-bootstrap/pkg/bootstrap/gcp"
+        "github.com/kelseyhightower/envconfig"
+)
+
+// Config holds all the configuration from environment variables
+type Config struct {
+        // GCP project to bootstrap. Required.
+        Project string `envconfig:"PROJECT" required:"true"`
+        // GCP region to bootstrap. Required.
+        Region string `envconfig:"REGION" default:"us-central1"`
+
+        // Period of time to rotate the KMS key for the state bucket
+        StateBucketKeyRotationPeriod string `envconfig:"STATE_BUCKET_KEY_ROTATION_PERIOD" default:"2592000s"`
+        // Number of days to retain archived objects in the infra state bucket
+        StateBucketArchivedObjectsRetentionDays int `envconfig:"STATE_BUCKET_ARCHIVED_OBJECTS_RETENTION_DAYS" default:"365"`
+
+        // Project to which audit and security logs will be exported
+        LoggingDestinationProject string `envconfig:"LOGGING_DESTINATION_PROJECT" default:""`
+        // Number of days to retain audit and security logs. Defaults to 365 days.
+        LoggingRetentionDays int `envconfig:"LOGGING_RETENTION_DAYS" default:"365"`
+
+        // List of member groups are allowed to administer the infrastructure
+        AdminMembers string `envconfig:"ADMIN_MEMBERS" default:""`
+        // List of member groups are allowed to audit the infrastructure as security admins
+        SecurityMembers string `envconfig:"SECURITY_MEMBERS" default:""`
+
+        // Labels to be applied to the resources (comma-separated key=value pairs)
+        Labels string `envconfig:"LABELS" default:""`
+}
+
+// LoadConfig loads configuration from environment variables
+func LoadConfig() (*Config, error) <span class="cov10" title="4">{
+        var config Config
+
+        err := envconfig.Process("", &amp;config)
+        if err != nil </span><span class="cov1" title="1">{
+                return nil, fmt.Errorf("failed to load configuration from environment variables: %w", err)
+        }</span>
+
+        // Set default logging destination project if not specified
+        <span class="cov8" title="3">if config.LoggingDestinationProject == "" </span><span class="cov5" title="2">{
+                config.LoggingDestinationProject = config.Project
+        }</span>
+
+        <span class="cov8" title="3">log.Printf("Configuration loaded successfully:")
+        log.Printf("  Project: %s", config.Project)
+        log.Printf("  Region: %s", config.Region)
+        log.Printf("  State Bucket Key Rotation Period: %s", config.StateBucketKeyRotationPeriod)
+        log.Printf("  State Bucket Archived Objects Retention Days: %d", config.StateBucketArchivedObjectsRetentionDays)
+        log.Printf("  Logging Destination Project: %s", config.LoggingDestinationProject)
+        log.Printf("  Logging Retention Days: %d", config.LoggingRetentionDays)
+        log.Printf("  Admin Members: %s", config.AdminMembers)
+        log.Printf("  Security Members: %s", config.SecurityMembers)
+        log.Printf("  Labels: %s", config.Labels)
+
+        return &amp;config, nil</span>
+}
+
+// ToBootstrapArgs converts the config to BootstrapArgs for use with the Pulumi component
+func (c *Config) ToBootstrapArgs() *gcp.BootstrapArgs <span class="cov5" title="2">{
+        args := &amp;gcp.BootstrapArgs{
+                Project:                                 c.Project,
+                Region:                                  c.Region,
+                StateBucketKeyRotationPeriod:            c.StateBucketKeyRotationPeriod,
+                StateBucketArchivedObjectsRetentionDays: c.StateBucketArchivedObjectsRetentionDays,
+                LoggingDestinationProject:               c.LoggingDestinationProject,
+                LoggingRetentionDays:                    c.LoggingRetentionDays,
+        }
+
+        // Parse comma-separated member lists
+        if c.AdminMembers != "" </span><span class="cov1" title="1">{
+                args.AdminMembers = strings.Split(strings.TrimSpace(c.AdminMembers), ",")
+                for i := range args.AdminMembers </span><span class="cov5" title="2">{
+                        args.AdminMembers[i] = strings.TrimSpace(args.AdminMembers[i])
+                }</span>
+        }
+
+        <span class="cov5" title="2">if c.SecurityMembers != "" </span><span class="cov1" title="1">{
+                args.SecurityMembers = strings.Split(strings.TrimSpace(c.SecurityMembers), ",")
+                for i := range args.SecurityMembers </span><span class="cov1" title="1">{
+                        args.SecurityMembers[i] = strings.TrimSpace(args.SecurityMembers[i])
+                }</span>
+        }
+
+        // Parse comma-separated key=value labels
+        <span class="cov5" title="2">if c.Labels != "" </span><span class="cov1" title="1">{
+                args.Labels = make(map[string]string)
+                labelPairs := strings.Split(c.Labels, ",")
+                for _, pair := range labelPairs </span><span class="cov5" title="2">{
+                        kv := strings.Split(strings.TrimSpace(pair), "=")
+                        if len(kv) == 2 </span><span class="cov5" title="2">{
+                                key := strings.TrimSpace(kv[0])
+                                value := strings.TrimSpace(kv[1])
+                                args.Labels[key] = value
+                        }</span>
+                }
+        }
+
+        <span class="cov5" title="2">return args</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">// Package gcp provides comprehensive GCP bootstrap infrastructure with security best practices
+package gcp
+
+import (
+        "fmt"
+        "maps"
+
+        namer "github.com/davidmontoyago/commodity-namer"
+        "github.com/pulumi/pulumi-gcp/sdk/v8/go/gcp/projects"
+        "github.com/pulumi/pulumi-gcp/sdk/v8/go/gcp/storage"
+        "github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+)
+
+// Bootstrap holds all the bootstrap infrastructure components
+type Bootstrap struct {
+        pulumi.ResourceState
+        namer.Namer
+
+        labels map[string]string
+
+        storage      *StorageComponents
+        auditLogs    *LoggingSinkBucket
+        securityLogs *LoggingSinkBucket
+        orgPolicies  []*projects.OrganizationPolicy
+}
+
+// NewBootstrap creates a new bootstrap infrastructure stack with all components
+func NewBootstrap(ctx *pulumi.Context, name string, args *BootstrapArgs, opts ...pulumi.ResourceOption) (*Bootstrap, error) <span class="cov9" title="6">{
+        if args == nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("args are required")
+        }</span>
+
+        // Default labels
+        <span class="cov9" title="6">defaultLabels := map[string]string{
+                "environment": name,
+                "managed-by":  "pulumi-gcp-bootstrap",
+        }
+
+        // Merge with provided labels
+        if args.Labels != nil </span><span class="cov9" title="6">{
+                maps.Copy(defaultLabels, args.Labels)
+        }</span>
+
+        <span class="cov9" title="6">bootstrap := &amp;Bootstrap{
+                Namer: namer.New(name, namer.WithReplace()),
+
+                labels: defaultLabels,
+        }
+
+        err := ctx.RegisterComponentResource("pulumi-gcp-bootstrap:gcp:Bootstrap", name, bootstrap, opts...)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to register component resource: %w", err)
+        }</span>
+
+        // Deploy the infrastructure
+        <span class="cov9" title="6">err = bootstrap.deploy(ctx, args)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to deploy bootstrap components: %w", err)
+        }</span>
+
+        <span class="cov9" title="6">err = ctx.RegisterResourceOutputs(bootstrap, pulumi.Map{
+                "stateBucketName":        bootstrap.GetStateBucketName(),
+                "stateBucketURL":         bootstrap.GetStateBucketURL(),
+                "auditLogsBucketName":    bootstrap.GetAuditLogsBucketName(),
+                "auditLogsBucketURL":     bootstrap.GetAuditLogsBucketURL(),
+                "securityLogsBucketName": bootstrap.GetSecurityLogsBucketName(),
+                "securityLogsBucketURL":  bootstrap.GetSecurityLogsBucketURL(),
+        })
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to register resource outputs: %w", err)
+        }</span>
+
+        <span class="cov9" title="6">return bootstrap, nil</span>
+}
+
+func (b *Bootstrap) deploy(ctx *pulumi.Context, args *BootstrapArgs) error <span class="cov9" title="6">{
+        stateBucketComponents, err := b.createSecureStateBucket(ctx, args)
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to create storage components: %w", err)
+        }</span>
+        <span class="cov9" title="6">b.storage = stateBucketComponents
+
+        auditLogsStorage, securityLogsStorage, err := b.createSecureLoggingSinks(ctx, args)
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to create logging components: %w", err)
+        }</span>
+        <span class="cov9" title="6">b.auditLogs = auditLogsStorage
+        b.securityLogs = securityLogsStorage
+
+        bucketBindings, err := b.setupIAMBindingsForStateBucket(ctx, args)
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to create bucket bindings: %w", err)
+        }</span>
+        <span class="cov9" title="6">b.storage.stateBucketBindings = bucketBindings
+
+        policies, err := b.setupOrgSecurityPolicies(ctx, args)
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("failed to create org security policies: %w", err)
+        }</span>
+        <span class="cov9" title="6">b.orgPolicies = policies
+
+        return nil</span>
+}
+
+// GetStateBucketName returns the state bucket name
+func (b *Bootstrap) GetStateBucketName() pulumi.StringOutput <span class="cov10" title="7">{
+        return b.storage.StateBucket.Name
+}</span>
+
+// GetStateBucketURL returns the state bucket URL
+func (b *Bootstrap) GetStateBucketURL() pulumi.StringOutput <span class="cov10" title="7">{
+        return b.storage.StateBucket.Url
+}</span>
+
+// GetKMSKeyID returns the KMS crypto key ID
+func (b *Bootstrap) GetKMSKeyID() pulumi.IDOutput <span class="cov1" title="1">{
+        return b.storage.CryptoKey.ID()
+}</span>
+
+// GetAuditLogsBucketName returns the audit logs bucket name
+func (b *Bootstrap) GetAuditLogsBucketName() pulumi.StringOutput <span class="cov10" title="7">{
+        return b.auditLogs.LogsBucket.Name
+}</span>
+
+// GetSecurityLogsBucketName returns the security logs bucket name
+func (b *Bootstrap) GetSecurityLogsBucketName() pulumi.StringOutput <span class="cov10" title="7">{
+        return b.securityLogs.LogsBucket.Name
+}</span>
+
+// GetStorageComponents returns the storage components
+func (b *Bootstrap) GetStorageComponents() *StorageComponents <span class="cov8" title="5">{
+        return b.storage
+}</span>
+
+// GetOrganizationPolicies returns the organization policies
+func (b *Bootstrap) GetOrganizationPolicies() []*projects.OrganizationPolicy <span class="cov6" title="3">{
+        return b.orgPolicies
+}</span>
+
+// GetStateBucketBindings returns the state bucket IAM bindings
+func (b *Bootstrap) GetStateBucketBindings() []*storage.BucketIAMMember <span class="cov7" title="4">{
+        if b.storage == nil </span><span class="cov0" title="0">{
+                return nil
+        }</span>
+
+        <span class="cov7" title="4">return b.storage.stateBucketBindings</span>
+}
+
+// GetAuditLogsBucketURL returns the audit logs bucket URL
+func (b *Bootstrap) GetAuditLogsBucketURL() pulumi.StringOutput <span class="cov9" title="6">{
+        return b.auditLogs.LogsBucket.Url
+}</span>
+
+// GetSecurityLogsBucketURL returns the security logs bucket URL
+func (b *Bootstrap) GetSecurityLogsBucketURL() pulumi.StringOutput <span class="cov9" title="6">{
+        return b.securityLogs.LogsBucket.Url
+}</span>
+
+// GetAuditLogsSinkBucket returns the audit logs sink bucket components
+func (b *Bootstrap) GetAuditLogsSinkBucket() *LoggingSinkBucket <span class="cov9" title="6">{
+        return b.auditLogs
+}</span>
+
+// GetSecurityLogsSinkBucket returns the security logs sink bucket components
+func (b *Bootstrap) GetSecurityLogsSinkBucket() *LoggingSinkBucket <span class="cov9" title="6">{
+        return b.securityLogs
+}</span>
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package gcp
+
+import (
+        "fmt"
+
+        "github.com/pulumi/pulumi-gcp/sdk/v8/go/gcp/kms"
+        "github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+)
+
+func (b *Bootstrap) createEncryptionKey(ctx *pulumi.Context, config *BootstrapArgs) (*kms.KeyRing, *kms.CryptoKey, error) <span class="cov10" title="3">{
+        keyRingName := b.NewResourceName("state-bucket-key-ring", "kms", 63)
+        keyRing, err := kms.NewKeyRing(ctx, keyRingName, &amp;kms.KeyRingArgs{
+                Location: pulumi.String(config.Region),
+                Project:  pulumi.String(config.Project),
+        }, pulumi.Parent(b))
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, nil, fmt.Errorf("failed to create KMS key ring: %w", err)
+        }</span>
+
+        // Create crypto key for bucket encryption with rotation
+        <span class="cov10" title="3">cryptoKeyName := b.NewResourceName("state-bucket-crypto-key", "kms", 63)
+        cryptoKey, err := kms.NewCryptoKey(ctx, cryptoKeyName, &amp;kms.CryptoKeyArgs{
+                KeyRing:        keyRing.ID(),
+                RotationPeriod: pulumi.String(config.StateBucketKeyRotationPeriod),
+                VersionTemplate: &amp;kms.CryptoKeyVersionTemplateArgs{
+                        Algorithm:       pulumi.String("GOOGLE_SYMMETRIC_ENCRYPTION"),
+                        ProtectionLevel: pulumi.String("SOFTWARE"),
+                },
+                Purpose: pulumi.String("ENCRYPT_DECRYPT"),
+        }, pulumi.Parent(b), pulumi.DependsOn([]pulumi.Resource{keyRing}))
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, nil, fmt.Errorf("failed to create crypto key: %w", err)
+        }</span>
+
+        <span class="cov10" title="3">return keyRing, cryptoKey, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package gcp
+
+import (
+        "fmt"
+        "maps"
+
+        "github.com/pulumi/pulumi-gcp/sdk/v8/go/gcp/kms"
+        "github.com/pulumi/pulumi-gcp/sdk/v8/go/gcp/logging"
+        "github.com/pulumi/pulumi-gcp/sdk/v8/go/gcp/storage"
+        "github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+)
+
+// LoggingSinkBucket is a bucket for a logging sink
+type LoggingSinkBucket struct {
+        LogsBucket            *storage.Bucket
+        LogsKeyRing           *kms.KeyRing
+        LogsCryptoKey         *kms.CryptoKey
+        LogSink               *logging.ProjectSink
+        LogsBucketIAMBindings []*storage.BucketIAMMember
+}
+
+// createSecureLoggingSinks creates secure logging infrastructure with best practices
+func (b *Bootstrap) createSecureLoggingSinks(ctx *pulumi.Context, config *BootstrapArgs) (*LoggingSinkBucket, *LoggingSinkBucket, error) <span class="cov7" title="6">{
+
+        auditLogsStorage, err := b.createAuditLogsBucket(config, ctx)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, nil, fmt.Errorf("failed to create audit logs bucket: %w", err)
+        }</span>
+
+        <span class="cov7" title="6">securityLogsStorage, err := b.createSecurityLogsBucket(config, ctx)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, nil, fmt.Errorf("failed to create security logs bucket: %w", err)
+        }</span>
+
+        // Create audit log sink for comprehensive audit trail
+        <span class="cov7" title="6">auditLogSink, err := b.createAuditLogsSink(ctx, config, auditLogsStorage.LogsBucket)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, nil, fmt.Errorf("failed to create audit log sink: %w", err)
+        }</span>
+        <span class="cov7" title="6">auditLogsStorage.LogSink = auditLogSink
+
+        // Create security log sink for security-related events
+        securityLogSink, err := b.createSecurityLogsSink(ctx, config, securityLogsStorage.LogsBucket)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, nil, fmt.Errorf("failed to create security log sink: %w", err)
+        }</span>
+        <span class="cov7" title="6">securityLogsStorage.LogSink = securityLogSink
+
+        // Grant the sink permissions to use the bucket
+        auditSinkIAMBindings, err := b.createSinkIAMBindings(ctx, "audit-logs", auditLogsStorage)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, nil, fmt.Errorf("failed to grant audit log sink bucket read permissions: %w", err)
+        }</span>
+        <span class="cov7" title="6">auditLogsStorage.LogsBucketIAMBindings = auditSinkIAMBindings
+
+        securitySinkIAMBindings, err := b.createSinkIAMBindings(ctx, "security-logs", securityLogsStorage)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, nil, fmt.Errorf("failed to grant security log sink bucket read permissions: %w", err)
+        }</span>
+        <span class="cov7" title="6">securityLogsStorage.LogsBucketIAMBindings = securitySinkIAMBindings
+
+        return auditLogsStorage, securityLogsStorage, nil</span>
+}
+
+func (b *Bootstrap) createSinkIAMBindings(ctx *pulumi.Context, purpose string, loggingStorage *LoggingSinkBucket) ([]*storage.BucketIAMMember, error) <span class="cov10" title="12">{
+        iamBindings := []*storage.BucketIAMMember{}
+
+        objectWrite, err := storage.NewBucketIAMMember(ctx, b.NewResourceName(fmt.Sprintf("%s-sink-object-write", purpose), "iam-member", 63), &amp;storage.BucketIAMMemberArgs{
+                Bucket: loggingStorage.LogsBucket.Name,
+                Role:   pulumi.String("roles/storage.objectCreator"),
+                Member: loggingStorage.LogSink.WriterIdentity,
+        })
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to grant audit log sink object write permissions: %w", err)
+        }</span>
+        <span class="cov10" title="12">iamBindings = append(iamBindings, objectWrite)
+
+        // Grant bucket metadata reading permissions (required for sinks)
+        bucketRead, err := storage.NewBucketIAMMember(ctx, b.NewResourceName(fmt.Sprintf("%s-sink-bucket-read", purpose), "iam-member", 63), &amp;storage.BucketIAMMemberArgs{
+                Bucket: loggingStorage.LogsBucket.Name,
+                Role:   pulumi.String("roles/storage.bucketViewer"),
+                Member: loggingStorage.LogSink.WriterIdentity,
+        })
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to grant audit log sink bucket read permissions: %w", err)
+        }</span>
+        <span class="cov10" title="12">iamBindings = append(iamBindings, bucketRead)
+
+        return iamBindings, nil</span>
+}
+
+func (b *Bootstrap) createSecurityLogsSink(ctx *pulumi.Context, config *BootstrapArgs, securityLogsBucket *storage.Bucket) (*logging.ProjectSink, error) <span class="cov7" title="6">{
+        securityLogSinkName := b.NewResourceName("security-logs", "sink", 63)
+        securityLogSink, err := logging.NewProjectSink(ctx, securityLogSinkName, &amp;logging.ProjectSinkArgs{
+                Name:    pulumi.Sprintf(securityLogSinkName),
+                Project: pulumi.String(config.Project),
+
+                // Security-focused log filter
+                Filter: pulumi.String(`(
+                        protoPayload.serviceName="iam.googleapis.com" OR
+                        protoPayload.serviceName="serviceusage.googleapis.com" OR
+                        protoPayload.serviceName="orgpolicy.googleapis.com" OR
+                        (protoPayload.serviceName="compute.googleapis.com" AND
+                                (protoPayload.methodName:"firewall" OR protoPayload.methodName:"route"))
+                ) OR
+                severity="ERROR" OR severity="CRITICAL" OR
+                jsonPayload.incident_id!="" OR
+                jsonPayload.finding_id!="" OR
+                resource.type="gce_firewall_rule" OR
+                resource.type="vpc_flow_log"`),
+
+                Destination: securityLogsBucket.Name.ApplyT(func(name string) string </span><span class="cov7" title="6">{
+                        return fmt.Sprintf("storage.googleapis.com/%s", name)
+                }</span>).(pulumi.StringOutput),
+
+                // Enable unique writer identity for security
+                UniqueWriterIdentity: pulumi.Bool(true),
+        }, pulumi.Parent(b), pulumi.DependsOn([]pulumi.Resource{securityLogsBucket}))
+        <span class="cov7" title="6">if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to create security log sink: %w", err)
+        }</span>
+
+        <span class="cov7" title="6">return securityLogSink, nil</span>
+}
+
+func (b *Bootstrap) createAuditLogsSink(ctx *pulumi.Context, config *BootstrapArgs, auditLogsBucket *storage.Bucket) (*logging.ProjectSink, error) <span class="cov7" title="6">{
+        auditLogSinkName := b.NewResourceName("audit-logs", "sink", 63)
+        auditLogSink, err := logging.NewProjectSink(ctx, auditLogSinkName, &amp;logging.ProjectSinkArgs{
+                Name:    pulumi.Sprintf(auditLogSinkName),
+                Project: pulumi.String(config.Project),
+
+                // Comprehensive audit log filter
+                Filter: pulumi.String(`(
+                        protoPayload.serviceName="cloudresourcemanager.googleapis.com" OR
+                        protoPayload.serviceName="iam.googleapis.com" OR
+                        protoPayload.serviceName="compute.googleapis.com" OR
+                        protoPayload.serviceName="storage.googleapis.com" OR
+                        protoPayload.serviceName="cloudsql.googleapis.com" OR
+                        protoPayload.serviceName="container.googleapis.com" OR
+                        logName:"cloudaudit.googleapis.com"
+                ) AND protoPayload.authenticationInfo.principalEmail!=""
+                AND protoPayload.methodName!=""
+                AND (
+                        protoPayload.methodName:"create" OR
+                        protoPayload.methodName:"delete" OR
+                        protoPayload.methodName:"update" OR
+                        protoPayload.methodName:"set" OR
+                        protoPayload.methodName:"add" OR
+                        protoPayload.methodName:"remove" OR
+                        protoPayload.methodName:"insert"
+                )`),
+
+                Destination: auditLogsBucket.Name.ApplyT(func(name string) string </span><span class="cov7" title="6">{
+                        return fmt.Sprintf("storage.googleapis.com/%s", name)
+                }</span>).(pulumi.StringOutput),
+
+                // Enable unique writer identity for security
+                UniqueWriterIdentity: pulumi.Bool(true),
+        }, pulumi.Parent(b), pulumi.DependsOn([]pulumi.Resource{auditLogsBucket}))
+        <span class="cov7" title="6">if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to create audit log sink: %w", err)
+        }</span>
+
+        <span class="cov7" title="6">return auditLogSink, nil</span>
+}
+
+func (b *Bootstrap) createSecurityLogsBucket(config *BootstrapArgs, ctx *pulumi.Context) (*LoggingSinkBucket, error) <span class="cov7" title="6">{
+        logsSinkBucket := &amp;LoggingSinkBucket{}
+
+        securityBucketDeps := []pulumi.Resource{}
+
+        // Create dedicated bucket for security logs
+        securityLogsBucketLabels := maps.Clone(b.labels)
+        securityLogsBucketLabels["purpose"] = "security-logs"
+        securityLogsBucketName := b.NewResourceName("security-logs", "bucket", 63)
+        securityLogsBucketArgs := newLoggingBucketDefaultArgs(securityLogsBucketName, config, securityLogsBucketLabels)
+
+        if config.EnableCustomerManagedEncryption </span><span class="cov1" title="1">{
+                // Create customer-managed key ring and key for encryption
+                keyRing, cryptoKey, err := b.createEncryptionKey(ctx, config)
+                if err != nil </span><span class="cov0" title="0">{
+                        return nil, err
+                }</span>
+
+                // Add encryption key to security logs bucket
+                <span class="cov1" title="1">securityLogsBucketArgs.Encryption = &amp;storage.BucketEncryptionArgs{
+                        DefaultKmsKeyName: cryptoKey.ID(),
+                }
+
+                logsSinkBucket.LogsKeyRing = keyRing
+                logsSinkBucket.LogsCryptoKey = cryptoKey
+
+                securityBucketDeps = append(securityBucketDeps, cryptoKey)</span>
+        }
+
+        <span class="cov7" title="6">securityLogsBucket, err := storage.NewBucket(ctx, securityLogsBucketName, securityLogsBucketArgs,
+                pulumi.Parent(b), pulumi.DependsOn(securityBucketDeps))
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to create security logs bucket: %w", err)
+        }</span>
+
+        <span class="cov7" title="6">logsSinkBucket.LogsBucket = securityLogsBucket
+
+        return logsSinkBucket, nil</span>
+}
+
+func (b *Bootstrap) createAuditLogsBucket(config *BootstrapArgs, ctx *pulumi.Context) (*LoggingSinkBucket, error) <span class="cov7" title="6">{
+        auditBucketDeps := []pulumi.Resource{}
+
+        logsSinkBucket := &amp;LoggingSinkBucket{}
+
+        // Create dedicated bucket for audit logs
+        auditLogsBucketLabels := maps.Clone(b.labels)
+        auditLogsBucketLabels["purpose"] = "audit-logs"
+        auditLogsBucketName := b.NewResourceName("audit-logs", "bucket", 63)
+        auditLogsBucketArgs := newLoggingBucketDefaultArgs(auditLogsBucketName, config, auditLogsBucketLabels)
+
+        if config.EnableCustomerManagedEncryption </span><span class="cov1" title="1">{
+                // Create customer-managed key ring and key for encryption
+                keyRing, cryptoKey, err := b.createEncryptionKey(ctx, config)
+                if err != nil </span><span class="cov0" title="0">{
+                        return nil, err
+                }</span>
+
+                // Add encryption key to audit logs bucket
+                <span class="cov1" title="1">auditLogsBucketArgs.Encryption = &amp;storage.BucketEncryptionArgs{
+                        DefaultKmsKeyName: cryptoKey.ID(),
+                }
+
+                logsSinkBucket.LogsKeyRing = keyRing
+                logsSinkBucket.LogsCryptoKey = cryptoKey
+
+                auditBucketDeps = append(auditBucketDeps, cryptoKey)</span>
+        }
+
+        <span class="cov7" title="6">auditLogsBucket, err := storage.NewBucket(ctx, auditLogsBucketName, auditLogsBucketArgs,
+                pulumi.Parent(b), pulumi.DependsOn(auditBucketDeps))
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to create audit logs bucket: %w", err)
+        }</span>
+
+        <span class="cov7" title="6">logsSinkBucket.LogsBucket = auditLogsBucket
+
+        return logsSinkBucket, nil</span>
+}
+
+func newLoggingBucketDefaultArgs(bucketName string, config *BootstrapArgs, bucketLabels map[string]string) *storage.BucketArgs <span class="cov10" title="12">{
+        auditLogsBucketArgs := &amp;storage.BucketArgs{
+                Name:     pulumi.String(bucketName),
+                Location: pulumi.String(config.Region),
+                // TODO this may require a custom identity
+                Project: pulumi.String(config.LoggingDestinationProject),
+
+                UniformBucketLevelAccess: pulumi.Bool(true),
+                PublicAccessPrevention:   pulumi.String("enforced"),
+
+                Versioning: &amp;storage.BucketVersioningArgs{
+                        Enabled: pulumi.Bool(true),
+                },
+
+                LifecycleRules: storage.BucketLifecycleRuleArray{
+                        &amp;storage.BucketLifecycleRuleArgs{
+                                Action: &amp;storage.BucketLifecycleRuleActionArgs{
+                                        Type:         pulumi.String("SetStorageClass"),
+                                        StorageClass: pulumi.String("NEARLINE"),
+                                },
+                                Condition: &amp;storage.BucketLifecycleRuleConditionArgs{
+                                        Age: pulumi.Int(30),
+                                },
+                        },
+                        &amp;storage.BucketLifecycleRuleArgs{
+                                Action: &amp;storage.BucketLifecycleRuleActionArgs{
+                                        Type:         pulumi.String("SetStorageClass"),
+                                        StorageClass: pulumi.String("COLDLINE"),
+                                },
+                                Condition: &amp;storage.BucketLifecycleRuleConditionArgs{
+                                        Age: pulumi.Int(90),
+                                },
+                        },
+                        &amp;storage.BucketLifecycleRuleArgs{
+                                Action: &amp;storage.BucketLifecycleRuleActionArgs{
+                                        Type:         pulumi.String("SetStorageClass"),
+                                        StorageClass: pulumi.String("ARCHIVE"),
+                                },
+                                Condition: &amp;storage.BucketLifecycleRuleConditionArgs{
+                                        Age: pulumi.Int(365),
+                                },
+                        },
+                        &amp;storage.BucketLifecycleRuleArgs{
+                                Action: &amp;storage.BucketLifecycleRuleActionArgs{
+                                        Type: pulumi.String("Delete"),
+                                },
+                                Condition: &amp;storage.BucketLifecycleRuleConditionArgs{
+                                        Age: pulumi.Int(config.LoggingRetentionDays),
+                                },
+                        },
+                },
+
+                Labels: mapToStringMapInput(bucketLabels),
+
+                ForceDestroy: pulumi.Bool(config.ForceDestroy),
+        }
+
+        return auditLogsBucketArgs
+}</span>
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">package gcp
+
+import (
+        "fmt"
+
+        "github.com/pulumi/pulumi-gcp/sdk/v8/go/gcp/projects"
+        "github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+)
+
+// setupOrgSecurityPolicies creates project-level organization policy constraints for security
+func (b *Bootstrap) setupOrgSecurityPolicies(ctx *pulumi.Context, config *BootstrapArgs) ([]*projects.OrganizationPolicy, error) <span class="cov10" title="6">{
+        if !config.EnableOrganizationPolicies </span><span class="cov7" title="4">{
+                return nil, nil
+        }</span>
+
+        <span class="cov4" title="2">var orgPolicies []*projects.OrganizationPolicy
+
+        // Require uniform bucket-level access
+        policyName := b.NewResourceName("require-uniform-bucket-access", "org-constraint", 63)
+        requireUniformBucketAccess, err := projects.NewOrganizationPolicy(ctx, policyName, &amp;projects.OrganizationPolicyArgs{
+                Project:    pulumi.String(config.Project),
+                Constraint: pulumi.String("storage.uniformBucketLevelAccess"),
+                BooleanPolicy: &amp;projects.OrganizationPolicyBooleanPolicyArgs{
+                        Enforced: pulumi.Bool(true),
+                },
+        }, pulumi.Parent(b))
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to create uniform bucket access policy: %w", err)
+        }</span>
+        <span class="cov4" title="2">orgPolicies = append(orgPolicies, requireUniformBucketAccess)
+
+        // Restrict public bucket access
+        policyName = b.NewResourceName("restrict-public-bucket-access", "org-constraint", 63)
+        restrictPublicBucketAccess, err := projects.NewOrganizationPolicy(ctx, policyName, &amp;projects.OrganizationPolicyArgs{
+                Project:    pulumi.String(config.Project),
+                Constraint: pulumi.String("storage.publicAccessPrevention"),
+                BooleanPolicy: &amp;projects.OrganizationPolicyBooleanPolicyArgs{
+                        Enforced: pulumi.Bool(true),
+                },
+        }, pulumi.Parent(b))
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to create public bucket access policy: %w", err)
+        }</span>
+        <span class="cov4" title="2">orgPolicies = append(orgPolicies, restrictPublicBucketAccess)
+
+        // Require HTTPS for buckets
+        policyName = b.NewResourceName("require-bucket-https", "org-constraint", 63)
+        requireHTTPS, err := projects.NewOrganizationPolicy(ctx, policyName, &amp;projects.OrganizationPolicyArgs{
+                Project:    pulumi.String(config.Project),
+                Constraint: pulumi.String("storage.secureHttpTransport"),
+                BooleanPolicy: &amp;projects.OrganizationPolicyBooleanPolicyArgs{
+                        Enforced: pulumi.Bool(true),
+                },
+        })
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to create HTTPS requirement policy: %w", err)
+        }</span>
+        <span class="cov4" title="2">orgPolicies = append(orgPolicies, requireHTTPS)
+
+        policyName = b.NewResourceName("disable-service-account-key-creation", "org-constraint", 63)
+        disableAccountKeyCreation, err := projects.NewOrganizationPolicy(ctx, policyName, &amp;projects.OrganizationPolicyArgs{
+                Project:    pulumi.String(config.Project),
+                Constraint: pulumi.String("iam.disableServiceAccountKeyCreation"),
+                BooleanPolicy: &amp;projects.OrganizationPolicyBooleanPolicyArgs{
+                        Enforced: pulumi.Bool(true),
+                },
+        }, pulumi.Parent(b))
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to create service account key creation policy: %w", err)
+        }</span>
+        <span class="cov4" title="2">orgPolicies = append(orgPolicies, disableAccountKeyCreation)
+
+        return orgPolicies, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package gcp
+
+import "github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+
+func mapToStringMapInput(m map[string]string) pulumi.StringMap <span class="cov7" title="18">{
+        result := pulumi.StringMap{}
+        for k, v := range m </span><span class="cov10" title="72">{
+                result[k] = pulumi.String(v)
+        }</span>
+
+        <span class="cov7" title="18">return result</span>
+}
+</pre>
+		
+		<pre class="file" id="file6" style="display: none">// Package gcp provides GCP bootstrap infrastructure components
+package gcp
+
+import (
+        "fmt"
+        "maps"
+        "strings"
+
+        "github.com/pulumi/pulumi-gcp/sdk/v8/go/gcp/kms"
+        "github.com/pulumi/pulumi-gcp/sdk/v8/go/gcp/storage"
+        "github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+)
+
+var (
+        loggingAdminRoles = []string{
+                "roles/storage.admin",
+                "roles/storage.objectAdmin",
+        }
+        loggingSecurityRoles = []string{
+                "roles/storage.objectViewer",
+                "roles/storage.legacyBucketReader",
+        }
+)
+
+// StorageComponents holds the storage-related infrastructure components
+type StorageComponents struct {
+        KeyRing             *kms.KeyRing
+        CryptoKey           *kms.CryptoKey
+        StateBucket         *storage.Bucket
+        stateBucketBindings []*storage.BucketIAMMember
+}
+
+// createSecureStateBucket creates a secure GCS bucket for infrastructure state with best practices
+func (b *Bootstrap) createSecureStateBucket(ctx *pulumi.Context, config *BootstrapArgs) (*StorageComponents, error) <span class="cov7" title="6">{
+        bucketDeps := []pulumi.Resource{}
+
+        stateBucketLabels := maps.Clone(b.labels)
+        stateBucketLabels["purpose"] = "infrastructure-state"
+
+        // Create secure storage bucket with comprehensive security settings
+        stateBucketName := b.NewResourceName("state", "bucket", 63)
+        stateBucketArgs := &amp;storage.BucketArgs{
+                Name:     pulumi.Sprintf(stateBucketName),
+                Location: pulumi.String(config.Region),
+                Project:  pulumi.String(config.Project),
+
+                UniformBucketLevelAccess: pulumi.Bool(true),
+                PublicAccessPrevention:   pulumi.String("enforced"),
+
+                Versioning: &amp;storage.BucketVersioningArgs{
+                        Enabled: pulumi.Bool(true),
+                },
+
+                LifecycleRules: storage.BucketLifecycleRuleArray{
+                        &amp;storage.BucketLifecycleRuleArgs{
+                                Action: &amp;storage.BucketLifecycleRuleActionArgs{
+                                        Type: pulumi.String("Delete"),
+                                },
+                                Condition: &amp;storage.BucketLifecycleRuleConditionArgs{
+                                        Age:              pulumi.Int(config.StateBucketArchivedObjectsRetentionDays),
+                                        NumNewerVersions: pulumi.Int(3),
+                                        WithState:        pulumi.String("ARCHIVED"),
+                                },
+                        },
+                },
+
+                Labels: mapToStringMapInput(stateBucketLabels),
+
+                ForceDestroy: pulumi.Bool(config.ForceDestroy),
+        }
+
+        // Prepare response
+        storageComponents := &amp;StorageComponents{}
+
+        if config.EnableCustomerManagedEncryption </span><span class="cov1" title="1">{
+                // Create customer-managed key ring and key for encryption
+                keyRing, cryptoKey, err := b.createEncryptionKey(ctx, config)
+                if err != nil </span><span class="cov0" title="0">{
+                        return nil, err
+                }</span>
+
+                // Add encryption key to state bucket
+                <span class="cov1" title="1">stateBucketArgs.Encryption = &amp;storage.BucketEncryptionArgs{
+                        DefaultKmsKeyName: cryptoKey.ID(),
+                }
+
+                storageComponents.KeyRing = keyRing
+                storageComponents.CryptoKey = cryptoKey
+
+                bucketDeps = append(bucketDeps, cryptoKey)</span>
+        }
+
+        <span class="cov7" title="6">bucket, err := storage.NewBucket(ctx, stateBucketName, stateBucketArgs,
+                pulumi.Parent(b), pulumi.DependsOn(bucketDeps))
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to create state bucket: %w", err)
+        }</span>
+        <span class="cov7" title="6">storageComponents.StateBucket = bucket
+
+        return storageComponents, nil</span>
+}
+
+func (b *Bootstrap) setupIAMBindingsForStateBucket(ctx *pulumi.Context, config *BootstrapArgs) ([]*storage.BucketIAMMember, error) <span class="cov7" title="6">{
+        var bucketBindings []*storage.BucketIAMMember
+
+        // Create bucket IAM member bindings for admin groups on audit logs bucket
+        for _, adminGroup := range config.AdminMembers </span><span class="cov7" title="6">{
+
+                adminGroupMember := adminGroup
+                if !strings.Contains(adminGroup, ":") </span><span class="cov7" title="6">{
+                        // Default to group if not prefixed
+                        adminGroupMember = fmt.Sprintf("group:%s", adminGroup)
+                }</span>
+
+                <span class="cov7" title="6">for _, role := range loggingAdminRoles </span><span class="cov10" title="12">{
+                        memberName := b.NewResourceName(fmt.Sprintf("audit-logs-admin-%s-%s", adminGroup, role), "iam-member", 63)
+                        auditLogAdminMember, err := storage.NewBucketIAMMember(ctx, memberName, &amp;storage.BucketIAMMemberArgs{
+                                // Audit logs bucket
+                                Bucket: b.auditLogs.LogsBucket.Name,
+                                Role:   pulumi.String(role),
+                                Member: pulumi.String(adminGroupMember),
+                        }, pulumi.Parent(b), pulumi.DependsOn([]pulumi.Resource{b.auditLogs.LogsBucket}))
+                        if err != nil </span><span class="cov0" title="0">{
+                                return nil, fmt.Errorf("failed to create audit logs admin IAM member for group %s: %w", adminGroup, err)
+                        }</span>
+                        <span class="cov10" title="12">bucketBindings = append(bucketBindings, auditLogAdminMember)
+
+                        memberName = b.NewResourceName(fmt.Sprintf("security-logs-admin-%s-%s", adminGroup, role), "iam-member", 63)
+                        securityLogAdminMember, err := storage.NewBucketIAMMember(ctx, memberName, &amp;storage.BucketIAMMemberArgs{
+                                // Security logs bucket
+                                Bucket: b.securityLogs.LogsBucket.Name,
+                                Role:   pulumi.String(role),
+                                Member: pulumi.String(adminGroupMember),
+                        }, pulumi.Parent(b), pulumi.DependsOn([]pulumi.Resource{b.securityLogs.LogsBucket}))
+                        if err != nil </span><span class="cov0" title="0">{
+                                return nil, fmt.Errorf("failed to create security logs admin IAM member for group %s: %w", adminGroup, err)
+                        }</span>
+                        <span class="cov10" title="12">bucketBindings = append(bucketBindings, securityLogAdminMember)</span>
+                }
+        }
+
+        // Create bucket IAM member bindings for security groups on audit logs bucket
+        <span class="cov7" title="6">for _, securityGroup := range config.SecurityMembers </span><span class="cov7" title="6">{
+
+                securityGroupMember := securityGroup
+                if !strings.Contains(securityGroup, ":") </span><span class="cov7" title="6">{
+                        // Default to group if not prexixed
+                        securityGroupMember = fmt.Sprintf("group:%s", securityGroup)
+                }</span>
+
+                <span class="cov7" title="6">for _, role := range loggingSecurityRoles </span><span class="cov10" title="12">{
+                        memberName := b.NewResourceName(fmt.Sprintf("audit-logs-security-%s-%s", securityGroup, role), "iam-member", 63)
+                        auditLogSecurityMember, err := storage.NewBucketIAMMember(ctx, memberName, &amp;storage.BucketIAMMemberArgs{
+                                // Audit logs bucket
+                                Bucket: b.auditLogs.LogsBucket.Name,
+                                Role:   pulumi.String(role),
+                                Member: pulumi.String(securityGroupMember),
+                        }, pulumi.Parent(b), pulumi.DependsOn([]pulumi.Resource{b.auditLogs.LogsBucket}))
+                        if err != nil </span><span class="cov0" title="0">{
+                                return nil, fmt.Errorf("failed to create audit logs security IAM member for group %s: %w", securityGroup, err)
+                        }</span>
+                        <span class="cov10" title="12">bucketBindings = append(bucketBindings, auditLogSecurityMember)
+
+                        memberName = b.NewResourceName(fmt.Sprintf("security-logs-security-%s-%s", securityGroup, role), "iam-member", 63)
+                        securityLogSecurityMember, err := storage.NewBucketIAMMember(ctx, memberName, &amp;storage.BucketIAMMemberArgs{
+                                // Security logs bucket
+                                Bucket: b.securityLogs.LogsBucket.Name,
+                                Role:   pulumi.String(role),
+                                Member: pulumi.String(securityGroupMember),
+                        }, pulumi.Parent(b), pulumi.DependsOn([]pulumi.Resource{b.securityLogs.LogsBucket}))
+                        if err != nil </span><span class="cov0" title="0">{
+                                return nil, fmt.Errorf("failed to create security logs security IAM member for group %s: %w", securityGroup, err)
+                        }</span>
+                        <span class="cov10" title="12">bucketBindings = append(bucketBindings, securityLogSecurityMember)</span>
+                }
+        }
+
+        <span class="cov7" title="6">return bucketBindings, nil</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
